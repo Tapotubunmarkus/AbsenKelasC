@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Kuliah Modern</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism Effect */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .glass-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Animations */
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        .slide-up {
+            animation: slideUp 0.6s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Hide Scrollbar but keep functionality */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .section-hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased">
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed top-5 right-5 z-50 transform translate-x-full transition-transform duration-300 bg-white border-l-4 border-blue-500 shadow-lg rounded-lg p-4 flex items-center hidden">
+        <div id="toast-icon" class="mr-3 text-blue-500 text-xl"><i class="fas fa-info-circle"></i></div>
+        <div>
+            <h4 id="toast-title" class="font-bold text-gray-800 text-sm">Notifikasi</h4>
+            <p id="toast-message" class="text-xs text-gray-600">Pesan notifikasi.</p>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container mx-auto px-4 py-8 min-h-screen flex flex-col justify-center items-center">
+        
+        <!-- Header / Logo Area -->
+        <div class="text-center mb-8 text-white slide-up">
+            <div class="inline-block p-4 rounded-full bg-white/20 backdrop-blur-sm mb-4">
+                <i class="fas fa-university text-4xl"></i>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold mb-2">E-Presensi Kuliah</h1>
+            <p class="text-white/80">Absen Digital Kelas C</p>
+            <p1 Class="text-white/80">PENDIDIKAN JASMANI KESEHATAN DAN REKREASI</p1>
+        </div>
+
+        <!-- VIEW 1: LOGIN SELECTION -->
+        <div id="view-login" class="w-full max-w-md glass-panel p-8 slide-up" style="animation-delay: 0.1s;">
+            <h2 class="text-2xl font-bold text-center mb-6 text-indigo-700">Selamat Datang Sosa</h2>
+            <p class="text-center text-gray-500 mb-8">Silakan pilih jenis akses Kalian ya</p>
+            
+            <div class="space-y-4">
+                <button onclick="showLoginModal('student')" class="w-full group relative flex items-center p-4 bg-white border border-gray-200 rounded-xl hover:border-indigo-500 hover:bg-indigo-50 transition-all duration-300">
+                    <div class="bg-indigo-100 p-3 rounded-lg group-hover:bg-indigo-200 transition-colors">
+                        <i class="fas fa-user-graduate text-indigo-600 text-xl"></i>
+                    </div>
+                    <div class="ml-4 text-left">
+                        <h3 class="font-bold text-gray-800">Mahasiswa</h3>
+                        <p class="text-xs text-gray-500">Isi kehadiran perkuliahan</p>
+                    </div>
+                    <i class="fas fa-chevron-right ml-auto text-gray-300 group-hover:text-indigo-500"></i>
+                </button>
+
+                <button onclick="showLoginModal('admin')" class="w-full group relative flex items-center p-4 bg-white border border-gray-200 rounded-xl hover:border-purple-500 hover:bg-purple-50 transition-all duration-300">
+                    <div class="bg-purple-100 p-3 rounded-lg group-hover:bg-purple-200 transition-colors">
+                        <i class="fas fa-user-tie text-purple-600 text-xl"></i>
+                    </div>
+                    <div class="ml-4 text-left">
+                        <h3 class="font-bold text-gray-800">Ketua Kelas</h3>
+                        <p class="text-xs text-gray-500">Kelola token & rekap data</p>
+                    </div>
+                    <i class="fas fa-chevron-right ml-auto text-gray-300 group-hover:text-purple-500"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- VIEW 2: ADMIN PIN INPUT (Hidden by default) -->
+        <div id="view-pin" class="section-hidden w-full max-w-sm glass-panel p-8 fade-in">
+            <button onclick="navigate('view-login')" class="mb-4 text-gray-500 hover:text-indigo-600"><i class="fas fa-arrow-left"></i> Kembali</button>
+            <h2 class="text-xl font-bold text-center mb-2">Akses Ketua Kelas</h2>
+            <p class="text-center text-sm text-gray-500 mb-6">Masukkan PIN Keamanan</p>
+            
+            <div class="mb-6">
+                <input type="password" id="admin-pin" class="w-full text-center text-2xl tracking-widest px-4 py-3 rounded-lg border-2 border-gray-200 focus:border-purple-500 focus:outline-none transition-colors" placeholder="••••••" maxlength="6">
+            </div>
+            
+            <button onclick="verifyAdmin()" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-lg shadow-lg transform active:scale-95 transition-all">
+                Masuk Dashboard
+            </button>
+        </div>
+
+        <!-- VIEW 3: ADMIN DASHBOARD (Hidden by default) -->
+        <div id="view-admin-dashboard" class="section-hidden w-full max-w-6xl fade-in">
+            <!-- Admin Nav -->
+            <div class="glass-panel p-4 mb-6 flex justify-between items-center sticky top-4 z-40">
+                <div class="flex items-center">
+                    <div class="bg-purple-100 p-2 rounded-lg mr-3">
+                        <i class="fas fa-crown text-purple-600"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-gray-800">Dashboard Ketua Kelas</h2>
+                        <p class="text-xs text-gray-500">Kelola Perkuliahan</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="text-sm bg-red-100 text-red-600 px-4 py-2 rounded-lg hover:bg-red-200 transition-colors">
+                    <i class="fas fa-sign-out-alt mr-1"></i> Keluar
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left Column: Token Management -->
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="glass-panel p-6">
+                        <h3 class="text-lg font-bold mb-4 flex items-center text-gray-700">
+                            <i class="fas fa-key text-yellow-500 mr-2"></i> Buat Token Absensi
+                        </h3>
+                        <p class="text-sm text-gray-500 mb-4">Pilih mata kuliah dan generate token untuk dibagikan ke mahasiswa.</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="admin-subjects-grid">
+                            <!-- Subject Cards will be injected here by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Live Report -->
+                <div class="lg:col-span-1">
+                    <div class="glass-panel p-6 h-full flex flex-col">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-bold text-gray-700">Rekapan Masuk</h3>
+                            <button onclick="exportToExcel()" class="text-xs bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 shadow transition-colors">
+                                <i class="fas fa-file-excel mr-1"></i> Ekspor Excel
+                            </button>
+                        </div>
+                        
+                        <div class="overflow-y-auto flex-1 max-h-[600px] no-scrollbar pr-1">
+                            <table class="w-full text-sm text-left">
+                                <thead class="text-xs text-gray-700 uppercase bg-gray-50 sticky top-0">
+                                    <tr>
+                                        <th class="px-3 py-2 rounded-l-lg">Mhs</th>
+                                        <th class="px-3 py-2">Matkul</th>
+                                        <th class="px-3 py-2 rounded-r-lg">Ket</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attendance-table-body" class="divide-y divide-gray-100">
+                                    <!-- Rows injected by JS -->
+                                    <tr>
+                                        <td colspan="3" class="text-center py-4 text-gray-400 text-xs">Belum ada data masuk</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 4: STUDENT FORM (Hidden by default) -->
+        <div id="view-student" class="section-hidden w-full max-w-lg glass-panel p-8 fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <button onclick="navigate('view-login')" class="text-gray-500 hover:text-indigo-600"><i class="fas fa-arrow-left"></i> Kembali</button>
+                <span class="bg-indigo-100 text-indigo-700 text-xs px-3 py-1 rounded-full font-bold">Portal Mahasiswa</span>
+            </div>
+            
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">Formulir Presensi</h2>
+            <p class="text-sm text-gray-500 mb-6">Isi data dengan benar dan masukkan token dari Ketua Kelas.</p>
+
+            <form id="attendance-form" onsubmit="submitAttendance(event)" class="space-y-4">
+                <!-- Identity -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">Nama Lengkap</label>
+                        <input type="text" id="std-name" required class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all" placeholder="Budi Santoso">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">NIM</label>
+                        <input type="number" id="std-nim" required class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all" placeholder="2023..." >
+                    </div>
+                </div>
+
+                <!-- Subject Selection -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Mata Kuliah</label>
+                    <select id="std-subject" required onchange="updateSubjectDetails()" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all bg-white">
+                        <option value="" disabled selected>Pilih Mata Kuliah...</option>
+                        <!-- Options injected by JS -->
+                    </select>
+                    <div id="subject-detail-hint" class="hidden mt-2 p-2 bg-gray-50 rounded text-xs text-gray-500 border border-gray-100">
+                        <!-- Details injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Meeting & Status -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">Pertemuan Ke</label>
+                        <select id="std-meeting" required class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:border-indigo-500 outline-none bg-white">
+                            <!-- 1-16 Generated by JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">Keterangan</label>
+                        <select id="std-status" required class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:border-indigo-500 outline-none bg-white">
+                            <option value="Hadir">Hadir</option>
+                            <option value="Sakit">Sakit</option>
+                            <option value="Izin">Izin</option>
+                            <option value="Alpa">Alpa</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Token Input -->
+                <div class="pt-2">
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Token Validasi</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-key text-gray-400"></i>
+                        </div>
+                        <input type="text" id="std-token" required autocomplete="off" class="w-full pl-10 pr-4 py-3 rounded-lg border-2 border-indigo-100 focus:border-indigo-500 focus:ring-0 outline-none transition-all font-mono tracking-wider uppercase placeholder-gray-300" placeholder="TOKEN">
+                    </div>
+                    <p class="text-[10px] text-gray-400 mt-1">*Minta token kepada Ketua Kelas</p>
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-bold py-3 rounded-lg shadow-lg transform active:scale-95 transition-all mt-4">
+                    Kirim Absensi <i class="fas fa-paper-plane ml-2"></i>
+                </button>
+            </form>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA INITIALIZATION ---
+        const SUBJECTS_DATA = [
+            { id: 1, name: "Pemrograman Web", lecturer: "Dr. Budi Santoso", time: "Senin, 08:00", room: "Lab Komputer 1" },
+            { id: 2, name: "Basis Data", lecturer: "Prof. Sarah Amelia", time: "Senin, 10:30", room: "Lab Komputer 2" },
+            { id: 3, name: "Algoritma & Pemrog", lecturer: "Ir. Joko Anwar", time: "Selasa, 08:00", room: "R.Teori 301" },
+            { id: 4, name: "Matematika Diskrit", lecturer: "Dra. Rina Wati", time: "Selasa, 13:00", room: "R.Teori 302" },
+            { id: 5, name: "Sistem Operasi", lecturer: "Pak Hendra, M.Kom", time: "Rabu, 08:00", room: "Lab Jaringan" },
+            { id: 6, name: "Jaringan Komputer", lecturer: "Pak Doni, M.T", time: "Rabu, 10:30", room: "Lab Jaringan" },
+            { id: 7, name: "Statistika", lecturer: "Bu Susi, M.Stat", time: "Kamis, 08:00", room: "R.Teori 303" },
+            { id: 8, name: "Bahasa Inggris", lecturer: "Ms. Jessica", time: "Kamis, 13:00", room: "R.Bahasa" },
+            { id: 9, name: "Kecerdasan Buatan", lecturer: "Dr. Alan Turing", time: "Jumat, 08:00", room: "Lab AI" },
+            { id: 10, name: "Sistem Informasi", lecturer: "Bu Mega, M.Kom", time: "Jumat, 10:00", room: "R.Teori 304" },
+            { id: 11, name: "Technopreneur", lecturer: "Pak Sandi", time: "Sabtu, 09:00", room: "Aula Utama" },
+            { id: 12, name: "Pendidikan Pancasila", lecturer: "Pak Garuda", time: "Sabtu, 13:00", room: "R.Teori 301" }
+        ];
+
+        // State Management
+        let appData = {
+            tokens: {}, // Store active tokens per subject ID
+            attendance: [] // Store attendance records
+        };
+
+        // Load data from localStorage on start
+        function loadData() {
+            const stored = localStorage.getItem('absenApp_v1');
+            if (stored) {
+                appData = JSON.parse(stored);
+            }
+        }
+
+        // Save data to localStorage
+        function saveData() {
+            localStorage.setItem('absenApp_v1', JSON.stringify(appData));
+        }
+
+        // --- NAVIGATION & UI HELPERS ---
+        function navigate(viewId) {
+            // Hide all views
+            ['view-login', 'view-pin', 'view-admin-dashboard', 'view-student'].forEach(id => {
+                const el = document.getElementById(id);
+                el.classList.add('section-hidden');
+                el.classList.remove('fade-in', 'slide-up');
+            });
+
+            // Show target view
+            const target = document.getElementById(viewId);
+            target.classList.remove('section-hidden');
+            target.classList.add('fade-in');
+        }
+
+        function showLoginModal(type) {
+            if (type === 'admin') {
+                navigate('view-pin');
+                document.getElementById('admin-pin').value = '';
+                document.getElementById('admin-pin').focus();
+            } else {
+                navigate('view-student');
+                setupStudentForm();
+            }
+        }
+
+        function showToast(title, message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const toastTitle = document.getElementById('toast-title');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastTitle.innerText = title;
+            toastMsg.innerText = message;
+            
+            // Icon handling
+            if (type === 'success') {
+                toast.classList.replace('border-blue-500', 'border-green-500');
+                toastIcon.innerHTML = '<i class="fas fa-check-circle text-green-500"></i>';
+            } else if (type === 'error') {
+                toast.classList.replace('border-blue-500', 'border-red-500');
+                toastIcon.innerHTML = '<i class="fas fa-exclamation-circle text-red-500"></i>';
+            } else {
+                toast.classList.replace('border-red-500', 'border-blue-500');
+                toast.classList.replace('border-green-500', 'border-blue-500');
+                toastIcon.innerHTML = '<i class="fas fa-info-circle text-blue-500"></i>';
+            }
+
+            toast.classList.remove('hidden', 'translate-x-full');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 3000);
+        }
+
+        // --- AUTH LOGIC ---
+        function verifyAdmin() {
+            const pin = document.getElementById('admin-pin').value;
+            if (pin === '123321') {
+                navigate('view-admin-dashboard');
+                setupAdminDashboard();
+                showToast('Login Berhasil', 'Selamat datang, Ketua Kelas!', 'success');
+            } else {
+                showToast('Login Gagal', 'PIN salah! Silakan coba lagi.', 'error');
+                document.getElementById('admin-pin').value = '';
+                document.getElementById('admin-pin').classList.add('animate-pulse', 'border-red-500');
+                setTimeout(() => document.getElementById('admin-pin').classList.remove('animate-pulse', 'border-red-500'), 1000);
+            }
+        }
+
+        function logout() {
+            if(confirm('Apakah Anda yakin ingin keluar?')) {
+                navigate('view-login');
+            }
+        }
+
+        // --- ADMIN FUNCTIONS ---
+        function setupAdminDashboard() {
+            const grid = document.getElementById('admin-subjects-grid');
+            grid.innerHTML = '';
+
+            SUBJECTS_DATA.forEach(sub => {
+                const currentToken = appData.tokens[sub.id] || '-';
+                const isTokenActive = currentToken !== '-';
+
+                const card = document.createElement('div');
+                card.className = 'glass-card p-4 border-l-4 border-indigo-500 relative overflow-hidden';
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="font-bold text-gray-800">${sub.name}</h4>
+                            <p class="text-xs text-gray-500"><i class="fas fa-chalkboard-teacher mr-1"></i> ${sub.lecturer}</p>
+                            <p class="text-xs text-gray-500"><i class="fas fa-clock mr-1"></i> ${sub.time} | ${sub.room}</p>
+                        </div>
+                        <div class="text-right">
+                             <span id="token-display-${sub.id}" class="block text-2xl font-mono font-bold text-indigo-600 tracking-wider">${currentToken}</span>
+                             <span class="text-[10px] text-gray-400 uppercase">Token Aktif</span>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex gap-2">
+                        <button onclick="generateToken(${sub.id})" class="flex-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 text-xs py-2 px-3 rounded font-semibold transition-colors">
+                            <i class="fas fa-sync-alt mr-1"></i> Buat Token Baru
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            renderAttendanceTable();
+        }
+
+        function generateToken(subjectId) {
+            // Generate Random 5 Character String
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // No I, O, 0, 1 to avoid confusion
+            let result = '';
+            for (let i = 0; i < 5; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            
+            // Update Data
+            appData.tokens[subjectId] = result;
+            saveData();
+
+            // Update UI
+            document.getElementById(`token-display-${subjectId}`).innerText = result;
+            
+            // Animation effect
+            const displayEl = document.getElementById(`token-display-${subjectId}`);
+            displayEl.classList.add('scale-125', 'text-green-600');
+            setTimeout(() => displayEl.classList.remove('scale-125', 'text-green-600'), 200);
+
+            showToast('Token Dibuat', `Token untuk mata kuliah ini: ${result}`, 'success');
+        }
+
+        function renderAttendanceTable() {
+            const tbody = document.getElementById('attendance-table-body');
+            tbody.innerHTML = '';
+
+            // Sort by timestamp desc (newest first)
+            const sortedData = [...appData.attendance].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+            if (sortedData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-gray-400 text-xs">Belum ada data masuk</td></tr>';
+                return;
+            }
+
+            sortedData.forEach(item => {
+                let badgeColor = 'bg-green-100 text-green-700'; // Hadir
+                if(item.status === 'Sakit') badgeColor = 'bg-blue-100 text-blue-700';
+                if(item.status === 'Izin') badgeColor = 'bg-yellow-100 text-yellow-700';
+                if(item.status === 'Alpa') badgeColor = 'bg-red-100 text-red-700';
+
+                const row = `
+                    <tr class="hover:bg-gray-50 transition-colors border-b last:border-0">
+                        <td class="px-3 py-3">
+                            <div class="font-bold text-gray-800 text-sm">${item.name}</div>
+                            <div class="text-xs text-gray-500">${item.nim}</div>
+                        </td>
+                        <td class="px-3 py-3">
+                            <div class="text-xs font-semibold text-gray-700 truncate max-w-[100px]">${item.subjectName}</div>
+                            <div class="text-[10px] text-gray-500">Pert. ${item.meeting}</div>
+                        </td>
+                        <td class="px-3 py-3">
+                            <span class="${badgeColor} px-2 py-1 rounded-full text-[10px] font-bold">${item.status}</span>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        function exportToExcel() {
+            if (appData.attendance.length === 0) {
+                showToast('Gagal', 'Tidak ada data untuk diekspor', 'error');
+                return;
+            }
+
+            // Create CSV Content
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Waktu Input,Mata Kuliah,Nama Mahasiswa,NIM,Pertemuan Ke,Keterangan\n";
+
+            appData.attendance.forEach(row => {
+                const date = new Date(row.timestamp).toLocaleString();
+                csvContent += `${date},"${row.subjectName}","${row.name}","${row.nim}",${row.meeting},${row.status}\n`;
+            });
+
+            // Trigger Download
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "rekap_presensi_kuliah.csv");
+            document.body.appendChild(link); // Required for FF
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast('Sukses', 'Data presensi berhasil diunduh (Excel/CSV)', 'success');
+        }
+
+        // --- STUDENT FUNCTIONS ---
+        function setupStudentForm() {
+            // Populate Subjects
+            const selectSub = document.getElementById('std-subject');
+            selectSub.innerHTML = '<option value="" disabled selected>Pilih Mata Kuliah...</option>';
+            SUBJECTS_DATA.forEach(sub => {
+                selectSub.innerHTML += `<option value="${sub.id}">${sub.name}</option>`;
+            });
+
+            // Populate Meetings 1-16
+            const selectMeeting = document.getElementById('std-meeting');
+            selectMeeting.innerHTML = '';
+            for(let i=1; i<=16; i++) {
+                selectMeeting.innerHTML += `<option value="${i}">Pertemuan ${i}</option>`;
+            }
+
+            // Clear inputs
+            document.getElementById('std-token').value = '';
+            document.getElementById('subject-detail-hint').classList.add('hidden');
+        }
+
+        function updateSubjectDetails() {
+            const subId = document.getElementById('std-subject').value;
+            const sub = SUBJECTS_DATA.find(s => s.id == subId);
+            const hint = document.getElementById('subject-detail-hint');
+            
+            if (sub) {
+                hint.classList.remove('hidden');
+                hint.innerHTML = `<strong>${sub.lecturer}</strong><br>${sub.time} @ ${sub.room}`;
+            }
+        }
+
+        function submitAttendance(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('std-name').value;
+            const nim = document.getElementById('std-nim').value;
+            const subId = document.getElementById('std-subject').value;
+            const meeting = document.getElementById('std-meeting').value;
+            const status = document.getElementById('std-status').value;
+            const inputToken = document.getElementById('std-token').value.trim().toUpperCase();
+
+            // 1. Validation: Check if subject is selected
+            if (!subId) {
+                showToast('Error', 'Pilih mata kuliah terlebih dahulu', 'error');
+                return;
+            }
+
+            // 2. Validation: Check Token
+            const correctToken = appData.tokens[subId];
+            
+            if (!correctToken || correctToken === '-') {
+                showToast('Token Belum Aktif', 'Ketua kelas belum membuka absensi untuk matkul ini.', 'error');
+                return;
+            }
+
+            if (inputToken !== correctToken) {
+                showToast('Token Salah', 'Token yang Anda masukkan tidak valid.', 'error');
+                return;
+            }
+
+            // 3. Validation: Duplicate check (Optional but good)
+            const alreadyExists = appData.attendance.some(rec => 
+                rec.nim === nim && rec.subjectId == subId && rec.meeting == meeting
+            );
+
+            if (alreadyExists) {
+                showToast('Sudah Absen', 'Anda sudah mengisi absen untuk pertemuan ini.', 'error');
+                return;
+            }
+
+            // 4. Save Data
+            const subjectName = SUBJECTS_DATA.find(s => s.id == subId).name;
+            const newRecord = {
+                id: Date.now(),
+                name, nim, subId, subjectName, meeting, status,
+                timestamp: new Date().toISOString()
+            };
+
+            appData.attendance.push(newRecord);
+            saveData();
+
+            showToast('Berhasil', 'Presensi Anda telah tercatat!', 'success');
+            
+            // Reset form
+            document.getElementById('attendance-form').reset();
+            document.getElementById('subject-detail-hint').classList.add('hidden');
+            
+            // Go back to login after 2 seconds
+            setTimeout(() => navigate('view-login'), 2000);
+        }
+
+        // Initialize
+        loadData();
+
+    </script>
+</body>
+</html>
